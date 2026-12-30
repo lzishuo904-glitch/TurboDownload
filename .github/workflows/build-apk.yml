@@ -30,10 +30,20 @@ jobs:
           unzip -o "$ZIP_FILE" -d src_build
           PROJ_DIR=$(dirname "$(find src_build -name settings.gradle.kts | head -n 1)")
           cd "$PROJ_DIR"
-          sed -i 's/\\n/\n/g' app/build.gradle.kts
-          sed -i 's/room-runtime:2.6.1/room-runtime:2.7.0/g' app/build.gradle.kts
-          sed -i 's/room-ktx:2.6.1/room-ktx:2.7.0/g' app/build.gradle.kts
-          sed -i 's/room-compiler:2.6.1/room-compiler:2.7.0/g' app/build.gradle.kts
+          python3 - << 'EOF'
+          from pathlib import Path
+          b = Path("build.gradle.kts").read_text()
+          if "com.google.devtools.ksp" not in b:
+              b = b.replace("}\n", '    id("com.google.devtools.ksp") version "2.0.21-1.0.28" apply false\n}\n', 1)
+          Path("build.gradle.kts").write_text(b)
+
+          a = Path("app/build.gradle.kts").read_text()
+          a = a.replace("\\n", "\n")
+          a = a.replace('id("org.jetbrains.kotlin.kapt")', 'id("com.google.devtools.ksp")')
+          a = a.replace('kapt("androidx.room:room-compiler:', 'ksp("androidx.room:room-compiler:')
+          a = a.replace('2.6.1', '2.7.0')
+          Path("app/build.gradle.kts").write_text(a)
+          EOF
           gradle assembleDebug --console=plain
           APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           cp "$APK_PATH" "$GITHUB_WORKSPACE/TurboDownload-debug.apk"
