@@ -32,6 +32,7 @@ jobs:
           cd "$PROJ_DIR"
           python3 - << 'EOF'
           from pathlib import Path
+
           b = Path("build.gradle.kts").read_text()
           if "com.google.devtools.ksp" not in b:
               b = b.replace("}\n", '    id("com.google.devtools.ksp") version "2.0.21-1.0.28" apply false\n}\n', 1)
@@ -43,6 +44,11 @@ jobs:
           a = a.replace('kapt("androidx.room:room-compiler:', 'ksp("androidx.room:room-compiler:')
           a = a.replace('2.6.1', '2.7.0')
           Path("app/build.gradle.kts").write_text(a)
+
+          s = Path("app/src/main/java/com/turbodownload/app/DownloadTaskStore.kt").read_text()
+          if "import androidx.room.RoomDatabase" not in s:
+              s = s.replace("import androidx.room.Room\n", "import androidx.room.Room\nimport androidx.room.RoomDatabase\n", 1)
+          Path("app/src/main/java/com/turbodownload/app/DownloadTaskStore.kt").write_text(s)
           EOF
           gradle assembleDebug --console=plain
           APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
