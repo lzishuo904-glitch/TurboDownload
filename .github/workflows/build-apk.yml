@@ -24,17 +24,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Unzip source and build Debug APK
+      - name: Build Debug APK
         run: |
-          ls -la
           ZIP_FILE=$(ls -1 *.zip | head -n 1)
-          echo "Using zip: $ZIP_FILE"
           unzip -o "$ZIP_FILE" -d src_build
           PROJ_DIR=$(dirname "$(find src_build -name settings.gradle.kts | head -n 1)")
-          echo "Project dir: $PROJ_DIR"
           cd "$PROJ_DIR"
           sed -i 's/\\n/\n/g' app/build.gradle.kts
-          gradle assembleDebug --stacktrace
+          sed -i 's/room-runtime:2.6.1/room-runtime:2.7.0/g' app/build.gradle.kts
+          sed -i 's/room-ktx:2.6.1/room-ktx:2.7.0/g' app/build.gradle.kts
+          sed -i 's/room-compiler:2.6.1/room-compiler:2.7.0/g' app/build.gradle.kts
+          gradle assembleDebug --console=plain
           APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           cp "$APK_PATH" "$GITHUB_WORKSPACE/TurboDownload-debug.apk"
 
